@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feliz Regreso · Escape Room</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display (Editorial) & Plus Jakarta Sans (Limpia) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        betisGreen: '#0BB363',
+                        betisDark: '#007A33',
+                        betisDeep: '#0F2418',
+                        betisSoft: '#EAF7F0',
+                        betisMint: '#D4EFE1',
+                        betisGold: '#D4AF37',
+                        betisGoldLight: '#F7E8B5',
+                        creamPaper: '#FCFDFC'
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* =================================================================
+           PALETA REAL BETIS BALOMPIÉ Y FONDO VERDIBLANCO SUTIL
+           ================================================================= */
+        :root {
+            --betis-green: #0BB363;
+            --betis-dark: #007A33;
+            --betis-deep: #0F2418;
+            --betis-gold: #D4AF37;
+            --betis-gold-light: #F7E8B5;
+        }
+
+        body {
+            background-color: #F6FBF8;
+            color: var(--betis-deep);
+            -webkit-tap-highlight-color: transparent;
+            border-top: 8px solid var(--betis-green);
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(11, 179, 99, 0.055) 0px,
+                rgba(11, 179, 99, 0.055) 42px,
+                rgba(255, 255, 255, 0.85) 42px,
+                rgba(255, 255, 255, 0.85) 84px
+            );
+        }
+
+        /* Tablero de Rompecabezas 3x2 (6 piezas) */
+        .puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 6px;
+            transition: gap 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.6s ease, box-shadow 0.6s ease;
+        }
+
+        .puzzle-grid.completed {
+            gap: 0px;
+            box-shadow: 0 22px 45px -10px rgba(0, 122, 51, 0.35), 0 0 28px rgba(212, 175, 55, 0.55);
+            cursor: pointer;
+        }
+
+        .puzzle-grid.completed:hover {
+            transform: scale(1.02);
+        }
+
+        .puzzle-piece {
+            position: relative;
+            overflow: hidden;
+            background-color: #E3F3EA;
+            border-radius: 12px;
+            transition: border-radius 0.8s ease, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: inset 0 2px 6px rgba(15, 36, 24, 0.06);
+        }
+
+        .puzzle-grid.completed .puzzle-piece {
+            border-radius: 0px;
+            box-shadow: none;
+        }
+
+        .puzzle-piece-img {
+            position: absolute;
+            width: 300%;
+            height: 200%;
+            max-width: none;
+            background-size: cover;
+            background-position: center;
+            opacity: 0;
+            transform: scale(0.86);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .puzzle-piece.unlocked .puzzle-piece-img {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Recorte exacto de las 6 piezas (3 columnas x 2 filas) */
+        .piece-0 { top: 0; left: 0; }
+        .piece-1 { top: 0; left: -100%; }
+        .piece-2 { top: 0; left: -200%; }
+        .piece-3 { top: -100%; left: 0; }
+        .piece-4 { top: -100%; left: -100%; }
+        .piece-5 { top: -100%; left: -200%; }
+
+        /* Cartelito Literario lateral con estética de placa editorial */
+        .literary-plaque {
+            background: linear-gradient(145deg, #FFFFFF 0%, #F4FBF7 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.55);
+            box-shadow: 0 14px 34px -8px rgba(0, 122, 51, 0.12), inset 0 0 0 4px rgba(11, 179, 99, 0.05);
+            position: relative;
+        }
+
+        .literary-plaque::before {
+            content: "“";
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 4.5rem;
+            line-height: 1;
+            color: rgba(11, 179, 99, 0.16);
+            position: absolute;
+            top: 10px;
+            left: 18px;
+            pointer-events: none;
+        }
+
+        /* Animaciones */
+        @keyframes goldPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.65); }
+            50% { box-shadow: 0 0 0 16px rgba(212, 175, 55, 0); }
+        }
+
+        .pulse-gold {
+            animation: goldPulse 2s infinite;
+        }
+
+        @keyframes revealFlip {
+            0% { transform: perspective(900px) rotateY(0deg) scale(1); }
+            50% { transform: perspective(900px) rotateY(90deg) scale(1.06); filter: brightness(1.35); }
+            100% { transform: perspective(900px) rotateY(0deg) scale(1); filter: brightness(1); }
+        }
+
+        .animate-reveal-flip {
+            animation: revealFlip 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(14px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-fade-up {
+            animation: fadeUp 0.5s ease-out forwards;
+        }
+
+        @keyframes gentleShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .animate-shake {
+            animation: gentleShake 0.35s ease-in-out;
+        }
+
+        /* Scrollbar limpia para la cuadrícula de emojis */
+        .emoji-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .emoji-scroll::-webkit-scrollbar-track {
+            background: #EAF7F0;
+            border-radius: 8px;
+        }
+        .emoji-scroll::-webkit-scrollbar-thumb {
+            background: #0BB363;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between font-sans selection:bg-betisGreen selection:text-white">
+
+    <!-- =================================================================
+         CABECERA PRINCIPAL ("Feliz Regreso")
+         ================================================================= -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-5 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 z-20">
+        <div>
+            <div class="flex items-center gap-2 mb-1">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-betisGreen/15 border border-betisGreen/30 text-[11px] font-bold uppercase tracking-widest text-betisDark">
+                    <span class="w-2 h-2 rounded-full bg-betisGreen"></span>
+                    Archivo Privado
+                </span>
+                <span class="text-xs text-betisGold font-semibold">★ ★ ★</span>
+            </div>
+            <h1 class="font-serif text-2xl sm:text-3xl font-bold text-betisDeep tracking-tight">
+                Feliz Regreso
+            </h1>
+            <p class="text-xs sm:text-sm text-betisDeep/75 font-medium">
+                Responde cada prueba para desbloquear una pieza de arte
+            </p>
+        </div>
+
+        <div class="flex items-center gap-2 self-start sm:self-center">
+            <button onclick="openEditor()" class="text-xs font-semibold text-betisDark hover:text-white bg-white hover:bg-betisGreen border border-betisGreen/30 px-3.5 py-2 rounded-full shadow-sm transition-all flex items-center gap-1.5" title="Editar foto, código o exportar HTML">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span>Personalizar</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- =================================================================
+         CONTENEDOR PRINCIPAL
+         ================================================================= -->
+    <main class="w-full max-w-5xl mx-auto px-4 pb-12 pt-2 flex-1 flex flex-col justify-center">
+
+        <!-- =============================================================
+             PANTALLA 1: BIENVENIDA
+             ============================================================= -->
+        <section id="welcome-screen" class="animate-fade-up max-w-xl mx-auto w-full bg-white/95 backdrop-blur-sm border-2 border-betisGreen/25 rounded-3xl p-7 sm:p-10 shadow-xl shadow-betisGreen/10 text-center my-auto relative overflow-hidden">
+            <!-- Franja superior verdiblanca -->
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-betisDark via-betisGreen to-betisGold"></div>
+
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-betisSoft border-2 border-betisGold/60 flex items-center justify-center text-betisDark shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                </svg>
+            </div>
+
+            <p class="text-xs uppercase tracking-[0.22em] text-betisGreen font-bold mb-2">Bienvenido de vuelta</p>
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-betisDeep leading-tight mb-3">
+                Feliz Regreso
+            </h2>
+            <p class="text-betisDeep/80 text-base sm:text-lg leading-relaxed mb-6">
+                Responde cada prueba para desbloquear una pieza de arte.
+            </p>
+
+            <div class="bg-betisSoft/80 rounded-2xl p-4 sm:p-5 mb-7 border border-betisGreen/20 text-left space-y-3 text-sm text-betisDeep/85">
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-betisGreen text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                    <span>Supera las <strong>6 pruebas de memoria</strong> para ir revelando cada pieza del rompecabezas.</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-betisGreen text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                    <span>Las opciones están ocultas. Si dudas, pulsa <strong>"Canjear pista por un beso"</strong> y desbloquea las alternativas.</span>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full bg-betisGold text-betisDeep font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">3</span>
+                    <span>Completa el <strong>Bonus Track</strong> final y toca la obra de arte para descubrir el código de la caja.</span>
+                </div>
+            </div>
+
+            <button onclick="startGame()" class="w-full py-4 px-6 rounded-2xl bg-betisGreen hover:bg-betisDark active:scale-[0.99] text-white font-bold text-base tracking-wide shadow-lg shadow-betisGreen/25 transition-all flex items-center justify-center gap-2">
+                <span>Comenzar el desafío</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-betisGoldLight" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                </svg>
+            </button>
+        </section>
+
+        <!-- =============================================================
+             PANTALLA 2: JUEGO EN DOS COLUMNAS (IZQUIERDA: PUZZLE + PREGUNTA / DERECHA: CARTELITO LITERARIO)
+             ============================================================= -->
+        <section id="game-screen" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- COLUMNA IZQUIERDA (7 cols en desktop): Rompecabezas 6 piezas + Pregunta Activa -->
+            <div class="lg:col-span-7 space-y-5">
+                
+                <!-- Panel del Rompecabezas 3x2 -->
+                <div class="bg-white/95 border border-betisGreen/25 rounded-3xl p-4 sm:p-5 shadow-lg shadow-betisGreen/5">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="font-serif text-sm sm:text-base font-bold text-betisDeep flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-betisGreen"></span>
+                            Obra de Arte en Construcción
+                        </span>
+                        <span id="progress-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-betisSoft text-betisDark border border-betisGreen/30">
+                            0 / 6 piezas
+                        </span>
+                    </div>
+
+                    <!-- Tablero 3 columnas x 2 filas -->
+                    <div id="puzzle-board" class="puzzle-grid w-full aspect-[3/2] max-w-[400px] mx-auto rounded-2xl p-1.5 bg-betisSoft border border-betisGold/40">
+                        <div id="piece-box-0" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-0" id="piece-img-0"></div>
+                            <div id="piece-lock-0" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 1</span>
+                            </div>
+                        </div>
+                        <div id="piece-box-1" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-1" id="piece-img-1"></div>
+                            <div id="piece-lock-1" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 2</span>
+                            </div>
+                        </div>
+                        <div id="piece-box-2" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-2" id="piece-img-2"></div>
+                            <div id="piece-lock-2" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 3</span>
+                            </div>
+                        </div>
+                        <div id="piece-box-3" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-3" id="piece-img-3"></div>
+                            <div id="piece-lock-3" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 4</span>
+                            </div>
+                        </div>
+                        <div id="piece-box-4" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-4" id="piece-img-4"></div>
+                            <div id="piece-lock-4" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 5</span>
+                            </div>
+                        </div>
+                        <div id="piece-box-5" class="puzzle-piece flex items-center justify-center">
+                            <div class="puzzle-piece-img piece-5" id="piece-img-5"></div>
+                            <div id="piece-lock-5" class="text-center p-2">
+                                <span class="font-serif text-xs sm:text-sm text-betisDark/45 font-bold">Pieza 6</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tarjeta de Pregunta Activa -->
+                <div id="question-card" class="bg-white/95 border-2 border-betisGreen/25 rounded-3xl p-6 sm:p-7 shadow-xl shadow-betisGreen/10 animate-fade-up">
+                    <div class="flex items-center justify-between mb-3">
+                        <span id="question-tag" class="text-xs font-bold uppercase tracking-widest text-betisGreen">
+                            Prueba 1 de 6
+                        </span>
+                        <span id="kiss-counter-badge" class="hidden text-xs font-semibold text-betisDark bg-betisSoft border border-betisGreen/30 px-2.5 py-0.5 rounded-full">
+                            💋 Pista desbloqueada
+                        </span>
+                    </div>
+
+                    <h3 id="question-text" class="font-serif text-xl sm:text-2xl font-bold text-betisDeep leading-snug mb-4">
+                        ¿Qué fue lo que pasó en este preciso lugar?
+                    </h3>
+
+                    <!-- Contenedor para enlace a Google Maps (Pregunta 1) o contexto extra -->
+                    <div id="visual-clue-container" class="mb-5"></div>
+
+                    <!-- Respuesta Libre -->
+                    <div id="free-text-area" class="space-y-3">
+                        <input 
+                            type="text" 
+                            id="answer-input" 
+                            placeholder="Escribe tu respuesta aquí..." 
+                            autocomplete="off"
+                            onkeypress="if(event.key === 'Enter') checkTextAnswer()"
+                            class="w-full px-4 py-3.5 rounded-2xl bg-betisSoft/60 border border-betisGreen/35 focus:border-betisGreen focus:bg-white focus:ring-2 focus:ring-betisGreen/20 outline-none text-betisDeep placeholder:text-betisDeep/40 text-base transition-all"
+                        >
+                        <button onclick="checkTextAnswer()" class="w-full py-3.5 px-5 rounded-2xl bg-betisGreen hover:bg-betisDark active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-betisGreen/20 transition-all">
+                            Comprobar respuesta
+                        </button>
+                    </div>
+
+                    <!-- Banner de Feedback -->
+                    <div id="feedback-banner" class="hidden mt-3 p-3 rounded-xl text-sm text-center font-medium"></div>
+
+                    <!-- Comodín del Beso -->
+                    <div id="kiss-wildcard-section" class="mt-5 pt-4 border-t border-betisGreen/15">
+                        <button id="kiss-btn" onclick="activateKissWildcard()" class="w-full py-3 px-4 rounded-2xl bg-betisSoft hover:bg-betisMint border border-betisGreen/30 text-betisDark font-semibold text-sm transition-all flex items-center justify-center gap-2 group">
+                            <span class="text-base group-hover:scale-125 transition-transform">💋</span>
+                            <span>Canjear pista por un beso</span>
+                        </button>
+
+                        <!-- Opciones Múltiples (Ocultas hasta dar el beso) -->
+                        <div id="multiple-choice-container" class="hidden mt-4 space-y-2.5 animate-fade-up">
+                            <div class="p-3 rounded-xl bg-betisSoft border border-betisGreen/25 text-center mb-3">
+                                <p class="text-xs sm:text-sm font-semibold text-betisDark">
+                                    ¡Beso cobrado! Opciones desbloqueadas 💋
+                                </p>
+                            </div>
+                            <div id="options-list" class="grid grid-cols-1 gap-2.5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA (5 cols en desktop): Cartelito Literario -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-6">
+                <div id="quote-plaque" class="literary-plaque rounded-3xl p-6 sm:p-8 animate-fade-up">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-betisGold">
+                            Nota al margen · Paso <span id="quote-step-num">1</span>/6
+                        </span>
+                        <span class="w-7 h-7 rounded-full bg-betisGreen/10 text-betisGreen flex items-center justify-center text-xs font-serif font-bold">
+                            ✦
+                        </span>
+                    </div>
+
+                    <blockquote id="quote-text" class="font-serif italic text-lg sm:text-xl text-betisDeep leading-relaxed mb-5 relative z-10">
+                        "No todos los amores merecen ser vividos ni todas las batallas libradas; a veces es preferible ceder por la paz antes que por la razón."
+                    </blockquote>
+
+                    <div class="flex items-center gap-3 pt-4 border-t border-betisGold/30">
+                        <div class="w-8 h-0.5 bg-betisGreen rounded-full"></div>
+                        <cite id="quote-author" class="not-italic text-xs sm:text-sm font-bold uppercase tracking-wider text-betisDark">
+                            Gabriel Rolón
+                        </cite>
+                    </div>
+                </div>
+            </aside>
+
+        </section>
+
+        <!-- =============================================================
+             PANTALLA 3: BONUS TRACK (EMOJIS DE ANIMALES DE WHATSAPP -> OSO 🐻)
+             ============================================================= -->
+        <section id="bonus-screen" class="hidden animate-fade-up max-w-2xl mx-auto w-full bg-white/95 border-2 border-betisGold rounded-3xl p-6 sm:p-8 shadow-2xl shadow-betisGreen/15 text-center my-auto relative overflow-hidden">
+            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-betisGreen via-betisGold to-betisGreen"></div>
+
+            <span class="inline-block px-3 py-1 rounded-full bg-betisGoldLight/60 border border-betisGold text-betisDeep text-xs font-bold uppercase tracking-widest mb-3">
+                Bonus Track 🐾
+            </span>
+
+            <h2 class="font-serif text-3xl sm:text-4xl font-bold text-betisDeep mb-2">
+                ¿Eres un...?
+            </h2>
+            <p class="text-sm text-betisDeep/70 mb-5">
+                Último detalle antes de descubrir tu obra completa. Elige el animalito correcto:
+            </p>
+
+            <!-- Feedback del Bonus Track -->
+            <div id="bonus-feedback" class="hidden mb-4 p-3 rounded-2xl text-sm font-semibold"></div>
+
+            <!-- Cuadrícula de Emojis de Animales de WhatsApp -->
+            <div id="animal-emoji-grid" class="emoji-scroll grid grid-cols-6 sm:grid-cols-9 gap-2 max-h-72 overflow-y-auto p-3 rounded-2xl bg-betisSoft/70 border border-betisGreen/20">
+                <!-- Generado por JavaScript -->
+            </div>
+        </section>
+
+        <!-- =============================================================
+             PANTALLA 4: FINAL CON CARTELITO GRANDE DE CORTÁZAR + PUZZLE COMPLETO + CÓDIGO
+             ============================================================= -->
+        <section id="final-screen" class="hidden animate-fade-up max-w-3xl mx-auto w-full space-y-6 my-auto">
+            
+            <!-- Cartelito Grande Final (Julio Cortázar) -->
+            <div class="literary-plaque rounded-3xl p-7 sm:p-10 text-center border-2 border-betisGold shadow-xl">
+                <span class="inline-block text-xs font-bold uppercase tracking-[0.25em] text-betisGreen mb-3">
+                    ✦ Nuestra Historia Completa ✦
+                </span>
+                <blockquote class="font-serif italic text-xl sm:text-3xl text-betisDeep leading-relaxed mb-4 relative z-10">
+                    “Andábamos sin buscarnos pero sabiendo que andábamos para encontrarnos”
+                </blockquote>
+                <div class="flex items-center justify-center gap-3">
+                    <span class="w-8 h-0.5 bg-betisGold rounded-full"></span>
+                    <cite class="not-italic text-sm sm:text-base font-bold uppercase tracking-widest text-betisDark">
+                        Julio Cortázar
+                    </cite>
+                    <span class="w-8 h-0.5 bg-betisGold rounded-full"></span>
+                </div>
+            </div>
+
+            <!-- Tarjeta con el Rompecabezas Completo y Revelación del Código -->
+            <div class="bg-white/95 border-2 border-betisGreen/30 rounded-3xl p-6 sm:p-8 shadow-2xl shadow-betisGreen/15 text-center">
+                <h3 class="font-serif text-2xl font-bold text-betisDeep mb-2">
+                    ¡Obra de Arte Desbloqueada!
+                </h3>
+                <p id="tap-puzzle-instruction" class="text-sm font-bold text-betisGreen uppercase tracking-wider mb-5 animate-pulse">
+                    ✨ Pincha sobre la imagen para revelar el código ✨
+                </p>
+
+                <!-- Tablero final unido -->
+                <div id="final-puzzle-board" onclick="revealFinalSecretCode()" class="puzzle-grid completed pulse-gold w-full aspect-[3/2] max-w-[460px] mx-auto rounded-2xl overflow-hidden border-2 border-betisGold">
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-0" id="final-piece-0"></div></div>
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-1" id="final-piece-1"></div></div>
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-2" id="final-piece-2"></div></div>
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-3" id="final-piece-3"></div></div>
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-4" id="final-piece-4"></div></div>
+                    <div class="puzzle-piece unlocked"><div class="puzzle-piece-img piece-5" id="final-piece-5"></div></div>
+                </div>
+
+                <!-- Caja del Código Secreto (Aparece al pinchar la imagen) -->
+                <div id="secret-code-reveal-box" class="hidden mt-6 animate-fade-up">
+                    <div class="max-w-sm mx-auto bg-betisSoft border-2 border-betisGold rounded-2xl py-5 px-6 shadow-inner">
+                        <span class="block text-xs font-bold uppercase tracking-widest text-betisDark/70 mb-1">
+                            Combinación para abrir tu caja
+                        </span>
+                        <div id="final-secret-code" class="font-serif text-4xl sm:text-5xl font-bold tracking-[0.22em] text-betisDeep pl-2">
+                            ••••
+                        </div>
+                    </div>
+                    <p id="final-custom-note" class="mt-4 text-sm text-betisDeep/80 italic font-serif max-w-md mx-auto">
+                        Ahora ve a abrir tu caja... Feliz regreso.
+                    </p>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-betisGreen/15 flex items-center justify-center gap-4 text-xs text-betisDeep/60">
+                    <span id="kisses-summary">💋 Besos cobrados: 0</span>
+                    <span>•</span>
+                    <button onclick="resetGame()" class="underline hover:text-betisGreen font-semibold transition-colors">
+                        Volver a jugar
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- =================================================================
+         MODAL DE PERSONALIZACIÓN (FOTO, CÓDIGO Y EXPORTAR HTML)
+         ================================================================= -->
+    <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-betisDeep/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-3xl border-2 border-betisGreen/40 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <!-- Cabecera Modal -->
+            <div class="bg-betisGreen text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 class="font-serif text-lg font-bold">Personalizar "Feliz Regreso"</h3>
+                    <p class="text-xs text-white/85">Configura vuestra foto, el código de la caja o descarga el archivo listo</p>
+                </div>
+                <button onclick="closeEditor()" class="p-2 rounded-full hover:bg-white/15 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Contenido Modal -->
+            <div class="p-6 overflow-y-auto space-y-5 text-sm">
+                <div class="bg-betisSoft/60 p-4 rounded-2xl border border-betisGreen/25 space-y-4">
+                    <h4 class="font-serif font-bold text-betisDeep text-base border-b border-betisGreen/20 pb-2">
+                        1. Foto del Rompecabezas y Código de la Caja
+                    </h4>
+                    
+                    <div>
+                        <label class="block font-semibold text-betisDeep mb-1">Sube vuestra foto (se adapta automáticamente a 6 piezas)</label>
+                        <input type="file" id="edit-image-file" accept="image/*" onchange="handleImageUpload(event)" class="text-xs file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-betisGreen file:text-white hover:file:bg-betisDark cursor-pointer">
+                        <input type="text" id="edit-image-url" placeholder="O pega aquí la URL de una imagen..." class="mt-2 w-full px-3 py-2 rounded-xl bg-white border border-betisGreen/30 text-xs">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold text-betisDeep mb-1">Código numérico del candado</label>
+                            <input type="text" id="edit-secret-code" placeholder="Ej. 0811 (o el que elijas)" class="w-full px-3 py-2 rounded-xl bg-white border border-betisGreen/30 font-bold text-betisDark">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-betisDeep mb-1">Nota debajo del código</label>
+                            <input type="text" id="edit-final-note" placeholder="Ahora ve a abrir tu caja..." class="w-full px-3 py-2 rounded-xl bg-white border border-betisGreen/30">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preguntas editables -->
+                <div id="edit-questions-container" class="space-y-3"></div>
+            </div>
+
+            <!-- Pie Modal -->
+            <div class="bg-betisSoft px-6 py-4 border-t border-betisGreen/20 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-3">
+                    <button onclick="restoreDefaults()" class="text-xs text-betisDark/70 hover:text-betisDark underline">
+                        Restaurar original
+                    </button>
+                    <button onclick="downloadStandaloneHTML()" class="text-xs font-bold text-betisDark bg-betisGoldLight/80 hover:bg-betisGoldLight border border-betisGold px-3 py-1.5 rounded-xl transition-colors" title="Descarga un archivo HTML con tu foto y código ya guardados dentro para subirlo a internet">
+                        ⬇ Descargar HTML listo
+                    </button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="closeEditor()" class="px-4 py-2 rounded-xl border border-betisDeep/20 text-betisDeep font-medium text-xs hover:bg-white transition-colors">
+                        Cancelar
+                    </button>
+                    <button onclick="saveCustomConfig()" class="px-5 py-2.5 rounded-xl bg-betisGreen text-white font-bold text-xs shadow-md hover:bg-betisDark transition-colors">
+                        Guardar cambios
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // BLOQUE PRINCIPAL DE CONFIGURACIÓN (EDITABLE DIRECTAMENTE AQUÍ)
+        // =========================================================================
+        const STORAGE_KEY = 'feliz_regreso_betis_v1';
+
+        // Ilustración verdiblanca por defecto (proporción 3:2) hasta que subas vuestra foto
+        const DEFAULT_ART_IMAGE = "data:image/svg+xml;utf8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+                <defs>
+                    <linearGradient id="betisGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#007A33"/>
+                        <stop offset="50%" stop-color="#0BB363"/>
+                        <stop offset="100%" stop-color="#065928"/>
+                    </linearGradient>
+                </defs>
+                <rect width="900" height="600" fill="url(#betisGrad)"/>
+                <!-- Franjas verticales sutiles -->
+                <rect x="150" y="0" width="90" height="600" fill="#FFFFFF" fill-opacity="0.08"/>
+                <rect x="405" y="0" width="90" height="600" fill="#FFFFFF" fill-opacity="0.08"/>
+                <rect x="660" y="0" width="90" height="600" fill="#FFFFFF" fill-opacity="0.08"/>
+                <!-- Marco dorado -->
+                <rect x="34" y="34" width="832" height="532" rx="24" fill="none" stroke="#D4AF37" stroke-width="4"/>
+                <rect x="48" y="48" width="804" height="504" rx="18" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.4"/>
+                <!-- Corona y corazón central -->
+                <path d="M450 390 C450 390 315 302 315 218 C315 176 350 145 390 145 C418 145 440 161 450 182 C460 161 482 145 510 145 C550 145 585 176 585 218 C585 302 450 390 450 390 Z" fill="#FFFFFF" fill-opacity="0.14" stroke="#F7E8B5" stroke-width="4.5"/>
+                <text x="450" y="465" font-family="Georgia, serif" font-size="34" font-weight="bold" fill="#FFFFFF" text-anchor="middle" letter-spacing="6">FELIZ REGRESO</text>
+                <text x="450" y="502" font-family="sans-serif" font-size="14" font-weight="bold" fill="#F7E8B5" text-anchor="middle" letter-spacing="4">NUESTRA PIEZA DE ARTE</text>
+            </svg>
+        `);
+
+        const CONFIGURACION_JUEGO = {
+            imageUrl: DEFAULT_ART_IMAGE,
+            // Cambia aquí el código numérico cuando lo tengas definido (o desde el botón Personalizar)
+            secretCode: "0811",
+            finalNote: "Ahora ve a abrir tu caja... Feliz regreso.",
+            questions: [
+                {
+                    tag: "Prueba 1 de 6 · Coordenadas",
+                    type: "map",
+                    question: "¿Qué fue lo que pasó en este preciso lugar?",
+                    coordsText: "39.4883° N, 0.3264°",
+                    mapsUrl: "https://www.google.com/maps/search/?api=1&query=39.4883,-0.3264",
+                    answer: "Primer beso",
+                    acceptedAnswers: ["Primer beso", "el primer beso", "nos dimos el primer beso"],
+                    options: ["Te embriagaste", "Primer beso", "Me robaron"],
+                    quote: "No todos los amores merecen ser vividos ni todas las batallas libradas; a veces es preferible ceder por la paz antes que por la razón.",
+                    author: "Gabriel Rolón"
+                },
+                {
+                    tag: "Prueba 2 de 6 · El Partido",
+                    type: "football",
+                    question: "¿Cómo ha finalizado el partido que has ido a verme?",
+                    answer: "0-1",
+                    acceptedAnswers: ["0-1", "0 a 1", "0 - 1"],
+                    options: ["1-1", "1-2", "0-1"],
+                    quote: "Cuando una situación no se puede cambiar, el verdadero reto es transformarse uno mismo, aprovechando el espacio de elección que existe entre el estímulo y la respuesta.",
+                    author: "Viktor Frankl"
+                },
+                {
+                    tag: "Prueba 3 de 6 · Madrugada",
+                    type: "time",
+                    question: "¿Qué hora era cuando salí corriendo porque era de madrugada un miércoles?",
+                    answer: "00:17",
+                    acceptedAnswers: ["00:17", "0:17", "00:17hs", "00:17 hs", "12:17"],
+                    options: ["00:17", "00:20", "00:30hs"],
+                    quote: "«El encuentro de dos personas es como el contacto de dos sustancias químicas: si hay alguna reacción, ambas se transforman»",
+                    author: "Carl Gustav Jung"
+                },
+                {
+                    tag: "Prueba 4 de 6 · Nuestra Frase",
+                    type: "phrase",
+                    question: "Completa la frase: ¿qué tan..?",
+                    answer: "Seguido",
+                    acceptedAnswers: ["Seguido", "tan seguido"],
+                    options: ["suerte", "Seguido", "paso"],
+                    quote: "«A veces la única manera de saber si puedes cruzar un puente es empezar a caminar sobre él»",
+                    author: "Haruki Murakami"
+                },
+                {
+                    tag: "Prueba 5 de 6 · Puntualidad",
+                    type: "late",
+                    question: "¿Qué tan tarde has llegado a la primera cita?",
+                    answer: "40min",
+                    acceptedAnswers: ["40min", "40 min", "40 minutos", "40"],
+                    options: ["35min", "40min", "53min"],
+                    quote: "«Quizás al final de mi vida no pueda mostrarte grandes trofeos ni victorias notables, pero sí podré contarte las batallas silenciosas a las que me enfrenté y logré sobrevivir».",
+                    author: "Antón Chéjov"
+                },
+                {
+                    tag: "Prueba 6 de 6 · Evaluación",
+                    type: "rating",
+                    question: "Califique de 1-5 (uno nula) su entrega física del Domingo 8 de noviembre",
+                    answer: "1-2",
+                    acceptedAnswers: ["1-2", "1 a 2", "1 - 2", "1", "2"],
+                    options: ["1-2", "3-4", "5"],
+                    quote: "«Un abrazo verdadero es aquel en el que te sueltas un poco para sostener al otro»",
+                    author: "Jorge Bucay"
+                }
+            ]
+        };
+
+        // Lista de emojis de animales estilo WhatsApp para el Bonus Track (correcto: 🐻)
+        const WHATSAPP_ANIMAL_EMOJIS = [
+            "🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼", "🐻‍❄️",
+            "🐨", "🐯", "🦁", "🐮", "🐷", "🐸", "🐵", "🐔", "🐧",
+            "🐦", "🐤", "🦆", "🦅", "🦉", "🦇", "🐺", "🐗", "🐴",
+            "🦄", "🐝", "🐛", "🦋", "🐌", "🐞", "🐜", "🐢", "🐍",
+            "🦎", "🦖", "🐙", "🦑", "🦀", "🐡", "🐠", "🐟", "🐬",
+            "🐳", "🦈", "🐊", "🐅", "🐆", "🦓", "🦍", "🦧", "🐘",
+            "🦛", "🦏", "🐪", "🦒", "🦘", "🦙", "🦌", "🐕", "🐩",
+            "🐈", "🦢", "🦩", "🦚", "🦜", "🦝", "🦡", "🦦", "🦥",
+            "🐿️", "🦔"
+        ];
+
+        let gameConfig = loadConfig();
+        let currentQuestionIndex = 0;
+        let unlockedPieces = 0;
+        let kissesUsed = 0;
+        let isCodeRevealed = false;
+
+        // =========================================================================
+        // GESTIÓN DE ESTADO Y CARGA DE IMAGEN
+        // =========================================================================
+        function loadConfig() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    return { ...CONFIGURACION_JUEGO, ...parsed };
+                }
+            } catch (e) {
+                console.warn("No se pudo leer localStorage:", e);
+            }
+            return JSON.parse(JSON.stringify(CONFIGURACION_JUEGO));
+        }
+
+        function applyPuzzleImage() {
+            const imgUrl = gameConfig.imageUrl || DEFAULT_ART_IMAGE;
+            for (let i = 0; i < 6; i++) {
+                const el = document.getElementById(`piece-img-${i}`);
+                if (el) el.style.backgroundImage = `url("${imgUrl}")`;
+
+                const finalEl = document.getElementById(`final-piece-${i}`);
+                if (finalEl) finalEl.style.backgroundImage = `url("${imgUrl}")`;
+            }
+        }
+
+        function normalizeText(str) {
+            return (str || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()¿?¡!]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        // =========================================================================
+        // FLUJO DEL JUEGO
+        // =========================================================================
+        function startGame() {
+            applyPuzzleImage();
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('bonus-screen').classList.add('hidden');
+            document.getElementById('final-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            currentQuestionIndex = 0;
+            unlockedPieces = 0;
+            kissesUsed = 0;
+            isCodeRevealed = false;
+
+            renderQuestion(0);
+        }
+
+        function renderQuestion(index) {
+            const q = gameConfig.questions[index];
+            const card = document.getElementById('question-card');
+            const plaque = document.getElementById('quote-plaque');
+
+            // Reiniciar animación suave
+            card.classList.remove('animate-fade-up');
+            plaque.classList.remove('animate-fade-up');
+            void card.offsetWidth;
+            card.classList.add('animate-fade-up');
+            plaque.classList.add('animate-fade-up');
+
+            // Actualizar pregunta
+            document.getElementById('question-tag').textContent = q.tag || `Prueba ${index + 1} de 6`;
+            document.getElementById('question-text').textContent = q.question;
+
+            // Actualizar cartelito literario del costado
+            document.getElementById('quote-step-num').textContent = index + 1;
+            document.getElementById('quote-text').textContent = q.quote;
+            document.getElementById('quote-author').textContent = q.author;
+
+            // Limpiar input y banners
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.focus();
+
+            const feedback = document.getElementById('feedback-banner');
+            feedback.classList.add('hidden');
+            feedback.textContent = '';
+
+            // Reiniciar Comodín del Beso (opciones siempre ocultas al principio)
+            document.getElementById('kiss-counter-badge').classList.add('hidden');
+            document.getElementById('kiss-btn').classList.remove('hidden');
+            document.getElementById('multiple-choice-container').classList.add('hidden');
+
+            // Enlace clickable a Google Maps en la Pregunta 1
+            const visualContainer = document.getElementById('visual-clue-container');
+            visualContainer.innerHTML = '';
+
+            if (q.type === 'map' && q.coordsText) {
+                const mapLink = 'https://maps.app.goo.gl/ABALcsUgDopMEQUj9';
+                visualContainer.innerHTML = `
+                    <a href="${mapLink}" target="_blank" rel="noopener noreferrer" class="group block rounded-2xl bg-betisSoft hover:bg-betisMint/80 border-2 border-betisGreen/35 p-4 transition-all shadow-sm">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-11 h-11 rounded-xl bg-betisGreen text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    </svg>
+                                </div>
+                                <div class="text-left">
+                                    <span class="text-[11px] uppercase tracking-wider text-betisDark font-bold block">
+                                        📍 Pincha para abrir en Google Maps
+                                    </span>
+                                    <span class="text-sm sm:text-base font-bold text-betisDeep underline decoration-betisGreen decoration-2 underline-offset-4">
+                                        ${escapeHTML(q.coordsText)}
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="text-xs font-bold text-betisDark bg-white px-2.5 py-1.5 rounded-xl border border-betisGreen/25 shrink-0">
+                                Ver mapa ↗
+                            </span>
+                        </div>
+                    </a>
+                `;
+            }
+        }
+
+        function checkTextAnswer() {
+            const input = document.getElementById('answer-input');
+            const userRaw = input.value.trim();
+            const userNorm = normalizeText(userRaw);
+            const q = gameConfig.questions[currentQuestionIndex];
+
+            if (!userNorm) {
+                showFeedback("Escribe tu respuesta primero, o canjea un beso por pistas 💋", "error");
+                return;
+            }
+
+            // Comprobar contra respuesta principal y variantes aceptadas
+            const validList = [q.answer, ...(q.acceptedAnswers || [])].map(normalizeText);
+            // También permitir coincidencia directa respetando guiones (ej: "0-1" o "1-2")
+            const rawLower = userRaw.toLowerCase().replace(/\s+/g, "");
+            const rawValid = [q.answer, ...(q.acceptedAnswers || [])].map(s => s.toLowerCase().replace(/\s+/g, ""));
+
+            const isMatch = validList.includes(userNorm) || rawValid.includes(rawLower);
+
+            if (isMatch) {
+                handleCorrectAnswer();
+            } else {
+                const card = document.getElementById('question-card');
+                card.classList.remove('animate-shake');
+                void card.offsetWidth;
+                card.classList.add('animate-shake');
+                showFeedback("Mmm... no es exactamente eso. ¡Prueba otra vez o canjea un beso! 💋", "error");
+            }
+        }
+
+        function activateKissWildcard() {
+            kissesUsed++;
+            document.getElementById('kiss-btn').classList.add('hidden');
+            document.getElementById('kiss-counter-badge').classList.remove('hidden');
+
+            const mcContainer = document.getElementById('multiple-choice-container');
+            const optionsList = document.getElementById('options-list');
+            optionsList.innerHTML = '';
+
+            const q = gameConfig.questions[currentQuestionIndex];
+            // Mantener el orden exacto de tus opciones definidas
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "w-full py-3.5 px-4 rounded-xl bg-betisSoft/80 hover:bg-betisGreen hover:text-white border border-betisGreen/35 text-betisDeep font-semibold text-sm transition-all text-left flex items-center justify-between group";
+                btn.innerHTML = `
+                    <span>${escapeHTML(opt)}</span>
+                    <span class="text-xs opacity-60 group-hover:opacity-100">Elegir →</span>
+                `;
+                btn.onclick = () => checkOptionAnswer(opt, btn);
+                optionsList.appendChild(btn);
+            });
+
+            mcContainer.classList.remove('hidden');
+        }
+
+        function checkOptionAnswer(selectedOption, btnElement) {
+            const q = gameConfig.questions[currentQuestionIndex];
+            if (normalizeText(selectedOption) === normalizeText(q.answer)) {
+                btnElement.classList.remove('bg-betisSoft/80', 'text-betisDeep');
+                btnElement.classList.add('bg-betisGreen', 'text-white', 'border-betisDark');
+                handleCorrectAnswer();
+            } else {
+                btnElement.classList.add('animate-shake', 'border-red-400', 'bg-red-50', 'text-red-800');
+                showFeedback("¡Esa opción no era! Menos mal que ya pagaste el beso, prueba otra 😉", "error");
+            }
+        }
+
+        function showFeedback(msg, type) {
+            const banner = document.getElementById('feedback-banner');
+            banner.textContent = msg;
+            banner.classList.remove('hidden', 'bg-red-50', 'text-red-800', 'border-red-200', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-300');
+
+            if (type === 'error') {
+                banner.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-200');
+            } else {
+                banner.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-300');
+            }
+        }
+
+        function handleCorrectAnswer() {
+            showFeedback("¡Correcto! Desbloqueando pieza de arte...", "success");
+
+            const pieceBox = document.getElementById(`piece-box-${currentQuestionIndex}`);
+            const pieceLock = document.getElementById(`piece-lock-${currentQuestionIndex}`);
+            if (pieceBox) pieceBox.classList.add('unlocked');
+            if (pieceLock) pieceLock.classList.add('hidden');
+
+            unlockedPieces++;
+            document.getElementById('progress-badge').textContent = `${unlockedPieces} / 6 piezas`;
+
+            setTimeout(() => {
+                if (currentQuestionIndex < 5) {
+                    currentQuestionIndex++;
+                    renderQuestion(currentQuestionIndex);
+                } else {
+                    launchBonusTrack();
+                }
+            }, 900);
+        }
+
+        // =========================================================================
+        // BONUS TRACK: EMOJIS DE ANIMALES DE WHATSAPP (CORRECTO: OSO 🐻)
+        // =========================================================================
+        function launchBonusTrack() {
+            document.getElementById('game-screen').classList.add('hidden');
+            const bonusScreen = document.getElementById('bonus-screen');
+            bonusScreen.classList.remove('hidden');
+
+            const grid = document.getElementById('animal-emoji-grid');
+            grid.innerHTML = '';
+            const feedback = document.getElementById('bonus-feedback');
+            feedback.classList.add('hidden');
+
+            WHATSAPP_ANIMAL_EMOJIS.forEach(emoji => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = emoji;
+                btn.className = "text-2xl sm:text-3xl p-2 rounded-xl bg-white hover:bg-betisMint active:scale-90 border border-betisGreen/15 shadow-sm transition-all flex items-center justify-center";
+                btn.onclick = () => handleAnimalPick(emoji, btn);
+                grid.appendChild(btn);
+            });
+        }
+
+        function handleAnimalPick(emoji, btn) {
+            const feedback = document.getElementById('bonus-feedback');
+            feedback.classList.remove('hidden', 'bg-red-50', 'text-red-800', 'border-red-200', 'bg-emerald-50', 'text-emerald-900', 'border-emerald-300');
+
+            if (emoji === "🐻") {
+                btn.classList.remove('bg-white');
+                btn.classList.add('bg-betisGreen', 'ring-4', 'ring-betisGold', 'scale-110');
+                feedback.textContent = "¡Síii! Un osito 🐻❤️ Preparando tu obra de arte...";
+                feedback.classList.add('bg-emerald-50', 'text-emerald-900', 'border', 'border-emerald-300');
+
+                setTimeout(() => {
+                    showFinalScreen();
+                }, 1100);
+            } else {
+                btn.classList.add('animate-shake', 'bg-red-50');
+                feedback.textContent = `¿Un ${emoji}? Mmm no... ¡piensa bien qué animalito eres! 🐾`;
+                feedback.classList.add('bg-red-50', 'text-red-800', 'border', 'border-red-200');
+            }
+        }
+
+        // =========================================================================
+        // PANTALLA FINAL: CORTÁZAR + PUZZLE UNIDO + REVELACIÓN DEL CÓDIGO AL PINCHAR
+        // =========================================================================
+        function showFinalScreen() {
+            document.getElementById('bonus-screen').classList.add('hidden');
+            const finalScreen = document.getElementById('final-screen');
+            finalScreen.classList.remove('hidden');
+
+            // Reiniciar estado de revelación del código
+            isCodeRevealed = false;
+            const board = document.getElementById('final-puzzle-board');
+            board.classList.add('pulse-gold');
+            board.classList.remove('animate-reveal-flip');
+            document.getElementById('secret-code-reveal-box').classList.add('hidden');
+            document.getElementById('tap-puzzle-instruction').classList.remove('hidden');
+
+            document.getElementById('final-secret-code').textContent = gameConfig.secretCode || "••••";
+            document.getElementById('final-custom-note').textContent = gameConfig.finalNote || "Ahora ve a abrir tu caja... Feliz regreso.";
+            document.getElementById('kisses-summary').textContent = `💋 Besos cobrados: ${kissesUsed}`;
+        }
+
+        function revealFinalSecretCode() {
+            if (isCodeRevealed) return;
+            isCodeRevealed = true;
+
+            const board = document.getElementById('final-puzzle-board');
+            board.classList.remove('pulse-gold');
+            board.classList.add('animate-reveal-flip');
+
+            setTimeout(() => {
+                document.getElementById('tap-puzzle-instruction').classList.add('hidden');
+                document.getElementById('secret-code-reveal-box').classList.remove('hidden');
+            }, 650);
+        }
+
+        function resetGame() {
+            for (let i = 0; i < 6; i++) {
+                document.getElementById(`piece-box-${i}`).classList.remove('unlocked');
+                document.getElementById(`piece-lock-${i}`).classList.remove('hidden');
+            }
+            document.getElementById('progress-badge').textContent = '0 / 6 piezas';
+            startGame();
+        }
+
+        // =========================================================================
+        // PANEL DE PERSONALIZACIÓN Y EXPORTACIÓN DE ARCHIVO HTML AUTÓNOMO
+        // =========================================================================
+        function openEditor() {
+            document.getElementById('edit-image-url').value = gameConfig.imageUrl === DEFAULT_ART_IMAGE ? '' : gameConfig.imageUrl;
+            document.getElementById('edit-secret-code').value = gameConfig.secretCode;
+            document.getElementById('edit-final-note').value = gameConfig.finalNote;
+
+            const container = document.getElementById('edit-questions-container');
+            container.innerHTML = '';
+
+            gameConfig.questions.forEach((q, idx) => {
+                const block = document.createElement('div');
+                block.className = "bg-betisSoft/40 p-4 rounded-2xl border border-betisGreen/20 space-y-2.5";
+                block.innerHTML = `
+                    <h4 class="font-serif font-bold text-betisDeep text-sm">${escapeHTML(q.tag)}</h4>
+                    <div>
+                        <label class="block text-xs font-semibold text-betisDeep mb-1">Pregunta</label>
+                        <input type="text" id="edit-q-text-${idx}" value="${escapeHTML(q.question)}" class="w-full px-3 py-2 rounded-xl bg-white border border-betisGreen/25 text-xs">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-betisDark mb-1">Respuesta Correcta</label>
+                            <input type="text" id="edit-q-ans-${idx}" value="${escapeHTML(q.answer)}" class="w-full px-3 py-2 rounded-xl bg-emerald-50 border border-betisGreen/40 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-betisDeep/75 mb-1">Opciones (separadas por coma)</label>
+                            <input type="text" id="edit-q-opts-${idx}" value="${escapeHTML(q.options.join(', '))}" class="w-full px-3 py-2 rounded-xl bg-white border border-betisGreen/25 text-xs">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(block);
+            });
+
+            document.getElementById('editor-modal').classList.remove('hidden');
+        }
+
+        function closeEditor() {
+            document.getElementById('editor-modal').classList.add('hidden');
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const MAX_SIZE = 850;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > MAX_SIZE) {
+                        height *= MAX_SIZE / width;
+                        width = MAX_SIZE;
+                    } else if (height > MAX_SIZE) {
+                        width *= MAX_SIZE / height;
+                        height = MAX_SIZE;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    document.getElementById('edit-image-url').value = canvas.toDataURL('image/jpeg', 0.85);
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function collectEditorValues() {
+            const customUrl = document.getElementById('edit-image-url').value.trim();
+            const customCode = document.getElementById('edit-secret-code').value.trim() || "0811";
+            const customNote = document.getElementById('edit-final-note').value.trim() || "Ahora ve a abrir tu caja... Feliz regreso.";
+
+            const updatedQuestions = gameConfig.questions.map((q, idx) => {
+                const qText = document.getElementById(`edit-q-text-${idx}`).value.trim() || q.question;
+                const qAns = document.getElementById(`edit-q-ans-${idx}`).value.trim() || q.answer;
+                const rawOpts = document.getElementById(`edit-q-opts-${idx}`).value.split(',').map(s => s.trim()).filter(Boolean);
+
+                return {
+                    ...q,
+                    question: qText,
+                    answer: qAns,
+                    options: rawOpts.length >= 2 ? rawOpts : q.options
+                };
+            });
+
+            return {
+                imageUrl: customUrl || DEFAULT_ART_IMAGE,
+                secretCode: customCode,
+                finalNote: customNote,
+                questions: updatedQuestions
+            };
+        }
+
+        function saveCustomConfig() {
+            gameConfig = collectEditorValues();
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(gameConfig));
+            } catch (e) {
+                console.warn("No se pudo guardar en localStorage:", e);
+            }
+            applyPuzzleImage();
+            closeEditor();
+            resetGame();
+        }
+
+        function downloadStandaloneHTML() {
+            // Guarda los cambios actuales directamente dentro del código fuente descargable
+            // para que al subirlo a internet y abrirlo desde el QR en su móvil ya tenga la foto y código reales.
+            gameConfig = collectEditorValues();
+            const currentDoc = document.documentElement.outerHTML;
+            const serializedConfig = JSON.stringify(gameConfig, null, 4);
+            const updatedDoc = currentDoc.replace(
+                /const CONFIGURACION_JUEGO = \{[\s\S]*?\n        \};/,
+                `const CONFIGURACION_JUEGO = ${serializedConfig};`
+            );
+
+            const blob = new Blob(["<!DOCTYPE html>\n" + updatedDoc], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function restoreDefaults() {
+            localStorage.removeItem(STORAGE_KEY);
+            gameConfig = JSON.parse(JSON.stringify(CONFIGURACION_JUEGO));
+            applyPuzzleImage();
+            closeEditor();
+            resetGame();
+        }
+
+        function escapeHTML(str) {
+            return (str || "").replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', applyPuzzleImage);
+    </script>
+</body>
+</html>
